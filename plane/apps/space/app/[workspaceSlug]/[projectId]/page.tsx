@@ -1,0 +1,52 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+import { redirect } from "react-router";
+// plane imports
+import { SitesProjectPublishService } from "@plane/services";
+import type { TProjectPublishSettings } from "@plane/types";
+// components
+import { LogoSpinner } from "@/components/common/logo-spinner";
+import type { Route } from "./+types/page";
+
+const publishService = new SitesProjectPublishService();
+
+export const clientLoader = async ({ params, request }: Route.ClientLoaderArgs) => {
+  const { workspaceSlug, projectId } = params;
+
+  // Validate required params
+  if (!workspaceSlug || !projectId) {
+    throw redirect("/404");
+  }
+
+  // Extract query params from the request URL
+  const url = new URL(request.url);
+  let response: TProjectPublishSettings | undefined = undefined;
+
+  try {
+    response = await publishService.retrieveSettingsByProjectId(workspaceSlug, projectId);
+  } catch {
+    throw redirect("/404");
+  }
+
+  if (response?.entity_name === "project") {
+    let redirectUrl = `/issues/${response?.anchor}`;
+    const urlParams = new URLSearchParams(url.searchParams);
+    if (urlParams.toString()) redirectUrl += `?${urlParams.toString()}`;
+
+    throw redirect(redirectUrl);
+  } else {
+    throw redirect("/404");
+  }
+};
+
+export default function IssuesPage() {
+  return (
+    <div className="flex h-screen min-h-[500px] w-full items-center justify-center">
+      <LogoSpinner />
+    </div>
+  );
+}
