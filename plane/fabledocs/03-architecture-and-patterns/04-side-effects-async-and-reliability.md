@@ -9,7 +9,7 @@ Side effects are anything beyond returning a value: DB writes, emails, webhooks,
 | Activity records | issue write | `bgtasks/issue_activities_task.py` | async; errors swallowed + logged |
 | Notifications | activity created | chained from activity task (L1596-1609) | async, second hop |
 | Webhooks | model/activity change | `bgtasks/webhook_task.py` | async; retry+backoff, circuit-break |
-| Email | invites, deactivations, magic links | `bgtasks/*_email_task.py` | async |
+| Email | invites, deactivations, magic links | `bgtasks/*_email_task.py`, `*_invitation_task.py`, `magic_link_code_task.py` | async |
 | Description versioning | issue create/update | `bgtasks/issue_description_version_task.py` | async |
 | Recent-visit tracking | issue read | `bgtasks/recent_visited_task.py` | async (write on read) |
 | File cleanup | orphaned assets | `bgtasks/file_asset_task.py`, `storage_metadata_task.py` | async cleanup |

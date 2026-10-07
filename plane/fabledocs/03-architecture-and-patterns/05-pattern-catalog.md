@@ -34,7 +34,7 @@ General shape: a decorator wraps the handler, runs a membership/role query, retu
 
 Real example: `apps/api/plane/app/permissions/base.py:19-88` — `@allow_permission([ROLE.ADMIN, ROLE.MEMBER])`.
 
-Second example: usage at `apps/api/plane/app/views/issue/base.py:393` (create: ADMIN/MEMBER), `481` (retrieve: +GUEST, creator override), `705` (destroy: ADMIN only).
+Second example: usage at `apps/api/plane/app/views/issue/base.py:393` (create: ADMIN/MEMBER), `481` (retrieve: +GUEST, creator override), `705` (destroy: ADMIN, plus creator override — `creator=True, model=Issue`).
 
 Why this implementation works: the allowed roles are visible right above each method — readable, greppable authz.
 

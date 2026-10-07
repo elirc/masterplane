@@ -14,7 +14,7 @@ Thirty files in dependency order — infrastructure first, then a full vertical 
 ## Tier 2: A full vertical slice — the Issue (files 7-16)
 
 7. `apps/api/plane/db/mixins.py` — **why**: audit + soft-delete + change-tracking base for all models. **Look for**: `SoftDeletionManager`, `AuditModel`, `ChangeTrackerMixin`.
-8. `apps/api/plane/db/models/issue.py:93-248` — **why**: the core entity + its invariant. **Look for**: the custom manager, the advisory-lock `save()`. **Ignore**: the many related models below L250 on first pass.
+8. `apps/api/plane/db/models/issue.py:91-246` — **why**: the core entity + its invariant. **Look for**: the custom manager, the advisory-lock `save()`. **Ignore**: the many related models below L250 on first pass.
 9. `apps/api/plane/app/permissions/base.py` — **why**: how authz decisions are made. **Look for**: `allow_permission`, ROLE values, creator override.
 10. `apps/api/plane/app/serializers/issue.py:82-142` — **why**: validation + representation. **Look for**: `validate()` date + HTML sanitize, read-only fields.
 11. `apps/api/plane/app/views/issue/base.py:253-479` — **why**: the read + write handlers. **Look for**: annotations, guest row-filter, the async fan-out on create.

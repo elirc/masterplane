@@ -96,11 +96,11 @@ Validation and authorization: none here — this is a data-integrity layer below
 
 Persistence and side effects: the advisory lock is **transaction-scoped** (`pg_advisory_xact_lock`), so it releases automatically on commit/rollback — no leak risk from a forgotten unlock. Contention is per-project (the lock key is the project UUID hashed to an integer), so two different projects never block each other.
 
-Tests: `tests/unit/models/` exists; specific coverage of concurrent sequence assignment not confirmed.
+Tests: `apps/api/plane/tests/unit/models/` exists but holds only `test_issue_comment_modal.py` and `test_workspace_model.py` (as of 2026-10-06) — no test of sequence assignment, concurrent or otherwise.
 
 What juniors usually miss: why a plain `Max()+1` without the lock would double-assign under concurrent creates.
 
-What seniors notice: the `sort_order` uses float gaps of 10000 — a fractional-ranking scheme so drag-reorder can insert between two items without renumbering. And they ask: is there still a race between the `Max` read and the insert if the lock were removed? (Yes — that's what the lock closes.)
+What seniors notice: the `sort_order` uses float gaps of 10000 — a fractional-ranking scheme so drag-reorder can insert between two items without renumbering. And they ask: is there still a race between the `Max` read and the insert if the lock were removed? (Yes — that's what the lock closes.) Two more verified details: `Issue.Meta` (`issue.py:174-178`) declares **no** unique constraint on `(project, sequence_id)`, so the lock is the only guard; and the repo ships a repair command, `apps/api/plane/db/management/commands/fix_duplicate_sequences.py`, which takes the *same* advisory lock key (L60-66) to renumber duplicates — which suggests duplicates have occurred in practice. The code doesn't say how. There is no `Issue.objects.bulk_create` outside tests and migrations today, so the cause is unknown (older code, raw imports, or manual data fixes are all possible). Treat it as **investigate** and don't assert a cause.
 
 Interview angle: "Two requests create an issue in the same project at the same instant. How do you guarantee unique, gapless-ish sequence numbers?" This is the anchor.
 
@@ -157,7 +157,7 @@ Open these files first:
 
 Trace: request arrives with `session-id` cookie → `BaseSessionAuthentication` authenticates (subclass that no-ops `enforce_csrf`) → DRF `IsAuthenticated` gates authentication → then the per-method `@allow_permission([...])` decorator runs a `WorkspaceMember`/`ProjectMember` existence-and-role query → handler runs or 403.
 
-Validation and authorization: authn is session-cookie based (`SESSION_COOKIE_HTTPONLY=True`, `common.py:332`). Authz is **not** a DRF permission class per view — it's a decorator per method (`permissions/base.py`). The creator override (`base.py:24-38`) lets a resource owner act regardless of role.
+Validation and authorization: authn is session-cookie based (`SESSION_COOKIE_HTTPONLY=True`, `common.py:332`). For the issue endpoints, authz is **not** a DRF permission class per view — it's a decorator per method (`permissions/base.py`). Repo-wide it's mixed: `@allow_permission` appears 197 times across 38 files under `app/views/`, while 29 view files still set `permission_classes` (e.g. `ProjectBasePermission` in `views/issue/label.py:26`, `ProjectPagePermission` in `views/page/`) drawn from 12 DRF `BasePermission` classes in `app/permissions/{project,workspace,page}.py` (counts as of 2026-10-06). The creator override (`base.py:24-38`) lets a resource owner act regardless of role.
 
 Persistence and side effects: each permission check is 1-2 DB queries (WorkspaceMember/ProjectMember `.exists()`), run on every request. That's a **latency** and query-count cost worth noting.
 
@@ -165,7 +165,7 @@ Tests: `tests/contract/app/test_authentication.py` exists (confirmed).
 
 What juniors usually miss: that authz here queries membership tables on every call rather than reading a claim from the session/JWT. And that CSRF is deliberately disabled for the REST API (`session.py`), relying on cookie `SameSite` + CORS credentialed origins instead.
 
-What seniors notice: disabling CSRF on cookie-auth endpoints is safe *only* if `SameSite` and CORS are locked down — see `05-quality-engineering/05-security-checklist.md`. And the workspace-admin fallback (`base.py:64-78`) means a workspace admin bypasses project-role checks.
+What seniors notice: disabling CSRF on cookie-auth endpoints is safe *only* if `SameSite` and CORS are locked down — see `05-quality-engineering/05-security-checklist.md`. And the workspace-admin fallback (`base.py:64-78`) means a workspace admin who is an active member of the project (any role) bypasses the project-role check.
 
 Interview angle: "You have session-cookie auth on a REST API. What protects you from CSRF?" This flow is the answer (SameSite + credentialed-CORS allowlist, CSRF middleware intentionally off for the API). Also "where should authorization live?" (middleware vs decorator vs query — this repo uses decorator + in-query, and why).
 

@@ -25,13 +25,17 @@ The core mechanism is the **`allow_permission` decorator** (`apps/api/plane/app/
 ```python
 @allow_permission([ROLE.ADMIN, ROLE.MEMBER])       # create: not guests
 @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST], creator=True, model=Issue)  # retrieve
-@allow_permission([ROLE.ADMIN])                     # destroy: admins only
+@allow_permission([ROLE.ADMIN], creator=True, model=Issue)                          # destroy: admins, or the issue's creator
 ```
 
+(Real decorators at `views/issue/base.py:393`, `481`, `705`. Note that `destroy` is *not* admin-only: `creator=True` lets the creator delete their own issue at any role.)
+
 It runs a `ProjectMember`/`WorkspaceMember` `.exists()` query with the allowed roles. Three subtleties:
-1. **Creator override** (`base.py:24-38`): a resource's creator proceeds regardless of role.
+1. **Creator override** (`base.py:24-38`): a resource's creator proceeds regardless of role. Read it closely: it requires active *workspace* membership (L26-34) but not *project* membership, and its lookup is `model.objects.filter(id=kwargs["pk"], created_by=request.user)` (L36) — not scoped by project. The handler's own tenant-scoped query is what keeps this safe.
 2. **Workspace-admin fallback** (`base.py:64-78`): a workspace admin who is a project member proceeds even without the project role — a privilege escalation path to keep in mind.
 3. **Row-level authz in the query** (`views/issue/base.py:299-310`): guests without `guest_view_all_features` see only issues they created — enforced in the queryset, not the decorator.
+
+The split goes further than decorator-vs-queryset. The decorator is not the only gate in the codebase: 29 files under `app/views/` still declare DRF `permission_classes` built from 12 `BasePermission` classes in `app/permissions/project.py`, `workspace.py`, and `page.py` (e.g. `ProjectBasePermission` on `views/issue/label.py:26`). The decorator itself appears 197 times across 38 view files (counts as of 2026-10-06). So when you review an endpoint, first find out which of the two mechanisms it uses, then look for the queryset layer.
 
 ## Tenant / resource isolation (IDOR defense)
 

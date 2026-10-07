@@ -122,7 +122,7 @@ Junior: "send it in the background." Mid: "queue + retries + signing." Senior: o
 
 What Plane chose: Redis/Valkey for cache + pubsub; read-replica control mixin on views (`ReadReplicaControlMixin`, `apps/api/plane/app/views/base.py:48`); gzip on large list responses (`gzip_page`, `issue/base.py:253`); correlated-subquery annotations to avoid N+1 (`issue/base.py:215-251`); cursor/grouped pagination (`GroupedOffsetPaginator`).
 
-Frontend: client-only SPA (no SSR), MobX stores with optimistic updates, a `comlink` web worker for offloading, IndexedDB service for local caching (`packages/services/src/indexedDB.service.ts`).
+Frontend: client-only SPA for `web`/`admin` (no SSR; only the public `space` app server-renders), MobX stores with optimistic updates, and an abstract `IndexedDBService` base for local caching (`packages/services/src/indexedDB.service.ts`; no subclass found in `apps/web/core`). *Status 2026-10-06: `comlink` is declared in `apps/web/package.json` but no import of it was found under `apps/web/{core,ce,app}` — don't cite a web-worker offload as current behavior.*
 
 Variation prompt — "10x read traffic": lean harder on read replicas (the mixin exists); cache computed group counts; consider a materialized view for board layouts.
 

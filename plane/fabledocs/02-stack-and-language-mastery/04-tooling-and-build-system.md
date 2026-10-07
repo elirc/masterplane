@@ -25,7 +25,7 @@ Interview angle: "How do you manage dependency versions across a monorepo?" → 
 
 Plane uses the Rust-based **oxc** toolchain: `oxlint` for linting, `oxfmt` for formatting (`package.json` devDeps, `docs/linting.md`). They're dramatically faster than ESLint/Prettier, which matters at this repo size. Config: `.oxlintrc.json`, `.oxfmtrc.json` (global turbo deps). Note the per-app lint budgets: `web` allows `--max-warnings=11957`, `live` `--max-warnings=119` — a pragmatic "don't regress, don't block on legacy" approach.
 
-Pre-commit: husky + lint-staged (`package.json:42-49`) run oxfmt on staged text files and oxlint --fix on JS/TS.
+Pre-commit: husky + lint-staged (`package.json:29-36`) run oxfmt on staged text files and oxlint --fix on JS/TS.
 
 ## Python tooling
 

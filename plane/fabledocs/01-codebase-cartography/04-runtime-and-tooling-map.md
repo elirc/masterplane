@@ -2,9 +2,9 @@
 
 ## Package manager and workspace
 
-- **pnpm 10.32.1** (pinned in `package.json:60` via `packageManager`). Workspaces defined in `pnpm-workspace.yaml`. Catalog dependencies (`catalog:` in manifests) centralize versions.
+- **pnpm 10.32.1** (pinned in `package.json:40` via `packageManager`). Workspaces defined in `pnpm-workspace.yaml`. Catalog dependencies (`catalog:` in manifests) centralize versions.
 - **Turborepo 2.9.4** orchestrates tasks (`turbo.json`). `pnpm dev` = `turbo run dev --concurrency=18`; `pnpm build` = `turbo run build`; `pnpm check` fans out to `check:format`, `check:lint`, `check:types`.
-- **Node ≥ 22.18.0** (`package.json:57` engines).
+- **Node ≥ 22.18.0** (`package.json:37-39` engines).
 - Dependency pinning: an extensive `pnpm.overrides` block (`package.json`) pins transitive deps (express, axios, typescript, vite via catalog, plus security-sensitive ones like `path-to-regexp`, `qs`, `nanoid`). This is a supply-chain hygiene decision worth noting in an interview.
 
 ## Build / dev / check per app
@@ -16,14 +16,15 @@
 | live | `tsdown --watch` + node | `tsc --noEmit && tsdown` | `vitest run` | `tsc --noEmit` |
 | api | `python manage.py runserver` | Docker image | `pytest` (`run_tests.sh`) | — (Python) |
 
-Linting/formatting is **oxlint + oxfmt** (Rust-based, fast) repo-wide — not ESLint/Prettier. See `docs/linting.md`. Pre-commit hooks via husky + lint-staged run oxfmt/oxlint on staged files (`package.json:42-49`).
+Linting/formatting is **oxlint + oxfmt** (Rust-based, fast) repo-wide — not ESLint/Prettier. See `docs/linting.md`. Pre-commit hooks via husky + lint-staged run oxfmt/oxlint on staged files (`package.json:29-36`).
 
 ## Runtime boundaries
 
 | Runtime | Where | Constraints |
 | --- | --- | --- |
-| Browser (SPA) | web/admin/space client bundles | client-only — **no SSR data loading**; everything fetched via axios services after mount |
-| Node (React Router server) | web/admin/space serve build | serves static client build; minimal server (`serve -s build/client`) |
+| Browser (SPA) | web/admin client bundles (`ssr: false`) | client-only — **no SSR data loading**; everything fetched via axios services after mount |
+| Node (static serve) | web/admin `start` | serves static client build (`serve -s build/client`, `apps/web/package.json:13`) |
+| Node (React Router SSR) | space (`ssr: true`) | `react-router-serve ./build/server/index.js` (`apps/space/package.json:11`); server `loader` fetches published-issue metadata (`apps/space/app/issues/[anchor]/layout.tsx:32`) |
 | Node (live) | `apps/live` | long-lived, stateful (Yjs docs in memory), WebSocket |
 | Python (Django/DRF) | `apps/api` gunicorn/uvicorn | request/response; sync + async views |
 | Python (Celery workers) | `apps/api` worker + beat | background tasks; no request context |
@@ -50,7 +51,7 @@ Linting/formatting is **oxlint + oxfmt** (Rust-based, fast) repo-wide — not ES
 
 - **API**: pytest + pytest-django (`apps/api/pytest.ini`), settings `plane.settings.test`, `--reuse-db --nomigrations` for speed, markers `unit`/`contract`/`smoke`/`slow`. Factories in `tests/factories.py`, fixtures in `conftest.py`. Runners: `run_tests.sh`, `run_tests.py`.
 - **JS**: vitest for `web` and `live` (`vitest.config.ts` in each).
-- **CI**: check the repo's CI workflow (GitHub Actions) for what actually runs — not read during verification; confirm before claiming.
+- **CI**: *Status 2026-10-06 (read statically):* the PR workflows run `ruff check` on `apps/api` (`.github/workflows/pull-request-build-lint-api.yml:42`) and `pnpm turbo run check:format|build|check:lint|check:types --affected` on the JS apps (`pull-request-build-lint-web-apps.yml:58,110,158,205`). No workflow in `.github/workflows/` runs `pytest` or `vitest` — tests exist but are not CI-gated on PRs.
 
 ## Commands you'll actually type
 

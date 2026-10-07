@@ -2,14 +2,14 @@
 
 ## Shape: a pnpm + Turborepo monorepo
 
-Two languages, six apps, sixteen packages. Turbo (`turbo.json`) orchestrates build/dev/check across the JS workspace; the Python API is a sibling app with its own tooling.
+Two languages, six apps, fifteen packages. Turbo (`turbo.json`) orchestrates build/dev/check across the JS workspace; the Python API is a sibling app with its own tooling.
 
 ```
 plane/
 ├── apps/
 │   ├── web/     React Router 7 SPA — the main authenticated app (MobX + Vite)
 │   ├── admin/   React Router 7 SPA — instance administration
-│   ├── space/   React Router 7 SPA — anonymous/public published boards
+│   ├── space/   React Router 7 (ssr: true) — anonymous/public published boards
 │   ├── api/     Django + DRF + Celery — the backend + background workers
 │   ├── live/    Node + Hocuspocus/Yjs — real-time collaborative editing
 │   └── proxy/   Caddy — routes paths to the right service

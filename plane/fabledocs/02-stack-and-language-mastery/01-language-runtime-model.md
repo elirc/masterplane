@@ -28,7 +28,7 @@ Drill: in `base-issues.store.ts`, `createIssue` (526-543) has no try/catch but `
 | Blocking | jank one tab | stalls all connections |
 | Module system | ESM bundled by Vite | ESM (`"type": "module"` in `apps/live/package.json`) |
 
-The web app is **client-only** — no SSR data fetching. React Router 7 is used for routing + build, but data comes from axios services after mount (`apps/web/core/services`), not from route loaders. That's a deliberate simplification: no server render means no hydration mismatch class of bugs, at the cost of slower first meaningful paint and no SEO (which the `space` app handles differently for public content).
+The web app is **client-only** — no SSR data fetching. React Router 7 is used for routing + build, but data comes from axios services after mount (`apps/web/core/services`), not from route loaders. That's a deliberate simplification: no server render means no hydration mismatch class of bugs, at the cost of slower first meaningful paint and no SEO. The `space` app handles public content differently: it builds with `ssr: true` (`apps/space/react-router.config.ts`) and uses a server `loader` + `meta` to fetch published-issue metadata (`apps/space/app/issues/[anchor]/layout.tsx:32`).
 
 ## Module systems and the monorepo
 

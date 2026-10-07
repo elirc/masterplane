@@ -46,6 +46,8 @@ The distinction that trips juniors: a **contract test** asserts the *observable 
 
 Confirmed test files exist for auth, api tokens, projects, workspaces, cycles, labels. **Not confirmed**: direct contract coverage of the issue create/list endpoints, the advisory-lock concurrency behavior, and the live server's persistence path. These gaps are the good-first-ticket opportunities (Tickets 3, 6, 10, 14, 17).
 
+*Status 2026-10-06 (static file listing of `apps/api/plane/tests/`):* 39 `.py` files (incl. `__init__`/conftest/factories) — contract (`api/test_cycles.py`, `api/test_labels.py`, `app/test_api_token.py`, `app/test_authentication.py`, `app/test_project_app.py`, `app/test_workspace_app.py`), one smoke file (`smoke/test_auth_smoke.py`), and unit tests under `bg_tasks/`, `middleware/`, `models/`, `serializers/`, `settings/`, `utils/` (incl. `utils/test_uuid.py`, which covers the helper that builds the advisory-lock key). No test file mentions `sequence` or `advisory`, so the sequence-invariant gap is now **confirmed**, not just unconfirmed. `apps/live/tests/` has 4 vitest files (auth middleware, PDF rendering/export, telemetry) — none for `extensions/database.ts`. Recall that no PR workflow runs either suite (see `01-codebase-cartography/04-runtime-and-tooling-map.md`).
+
 ## Interview angle
 
 - "What's the difference between a unit and an integration/contract test?" → isolation vs observable behavior; cite the two `contract/` suites.

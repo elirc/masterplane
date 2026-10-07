@@ -10,7 +10,7 @@ React runs in two phases. **Render** = call your components to compute the next 
 - **Stale closures**: an effect/callback captures the variables from the render it was created in. If deps are wrong, it sees old values.
 - **Keys**: identity for list reconciliation — wrong keys cause state to attach to the wrong row (a real bug source in issue lists/kanban boards).
 
-Plane's UI is heavily list-driven (kanban, spreadsheet, gantt views under `apps/web/core/store/issue/issue_*_view.store.ts`). The interview-relevant risks are memoization of large lists and correct keys on draggable items.
+Plane's UI is heavily list-driven (list, kanban, spreadsheet, calendar, gantt layouts; the per-layout view stores are `apps/web/core/store/issue/issue_{kanban,calendar,gantt}_view.store.ts`). The interview-relevant risks are memoization of large lists and correct keys on draggable items.
 
 Pitfall checklist: missing effect deps (stale closures), unstable callback identities forcing child re-renders, deriving state that should be computed, `key={index}` on reorderable lists.
 

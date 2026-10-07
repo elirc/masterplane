@@ -2,6 +2,8 @@
 
 Risks found while studying the code. **Confidence** distinguishes confirmed patterns from suspicions to investigate. These are teaching/analysis observations from reading the code on 2026-07-11 — not filed issues, and not necessarily bugs. Confirm reachability before acting on any "investigate" item, and check upstream issues before reporting.
 
+> **Status 2026-10-06:** every evidence anchor in the table was re-read against the snapshot commit and still points at the described code (e.g. #5 `return exc` at `views/base.py:123` and `:218`; #6 bare `requests.post(..., timeout=30)` at `webhook_task.py:333`; #14 `CORS_ALLOW_ALL_ORIGINS = True` at `common.py:145` with `CORS_ALLOW_CREDENTIALS = True` at `:137`). No row has been fixed upstream in this snapshot. Related context for #1: issue `destroy` is not admin-only — `@allow_permission([ROLE.ADMIN], creator=True, model=Issue)` at `views/issue/base.py:705` lets creators delete their own issues. Related context for the sequence invariant (Flow 3): `Issue.Meta` has no DB unique constraint on `(project, sequence_id)`, and a `fix_duplicate_sequences` management command exists.
+
 | # | Risk | Evidence (anchor) | Impact | Likelihood | Suggested test | Suggested fix | Confidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Split authorization: guest row-filter lives in the query, separate from the role decorator; a new list endpoint can forget it | `views/issue/base.py:254` (decorator) vs `299-310` (query filter) | Data exposure (guest sees others' issues) | Med | Contract test: new endpoint, guest sees only own on list + count | `visible_to(user, project)` queryset helper applied everywhere incl. totals | **Confirmed pattern** |

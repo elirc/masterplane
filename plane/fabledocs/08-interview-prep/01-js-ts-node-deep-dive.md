@@ -52,7 +52,7 @@ Junior: "it sends cookies with requests."
 
 Mid adds: `withCredentials` makes axios include cookies on cross-origin requests, required because Plane authenticates with a session cookie. The response interceptor catches 401 and redirects to login with a `next_path`.
 
-Senior includes: credentialed requests force the server's CORS to specify exact origins (`Access-Control-Allow-Origin` can't be `*` with credentials) — see `CORS_ALLOW_CREDENTIALS=True` and the allowlist (`apps/api/plane/settings/common.py:136-148`). This is *why* Plane can disable CSRF middleware on the API (`authentication/session.py`): the cookie is `SameSite`-scoped and only credentialed origins on the allowlist can send it. Break the allowlist (or set `SameSite=None` carelessly) and you reopen CSRF.
+Senior includes: credentialed requests force the server's CORS to specify exact origins (`Access-Control-Allow-Origin` can't be `*` with credentials) — see `CORS_ALLOW_CREDENTIALS=True` and the allowlist (`apps/api/plane/settings/common.py:136-148`). This is *why* Plane can disable CSRF middleware on the API (`authentication/session.py`): the cookie is `SameSite`-scoped and only credentialed origins on the allowlist can send it. Break the allowlist (or set `SameSite=None` carelessly) and you reopen CSRF. Senior catch: with no `CORS_ALLOWED_ORIGINS` configured, `common.py:145` falls back to `CORS_ALLOW_ALL_ORIGINS=True` while credentials stay on. That fallback is a config default, so the "explicit allowlist" safety argument only holds if deployment actually sets the env var (see `09-reference/risk-register.md` #14).
 
 Follow-ups: why can't you use `*` origin with credentials; what `SameSite=Lax` vs `Strict` vs `None` change.
 

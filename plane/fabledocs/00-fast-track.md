@@ -6,18 +6,18 @@ Goal: by Sunday night you can run Plane locally, trace two end-to-end flows alou
 
 All commands below are __inferred__ from `package.json`, `turbo.json`, `docker-compose-local.yml`, and `apps/api/pytest.ini` — none were executed while writing this doc (see `09-reference/verification-log.md`). Expect friction; treat any deviation as your first learning exercise.
 
-Prereqs: Node ≥ 22.18.0, pnpm 10.x (`packageManager` pin in `package.json:60`), Docker, Python 3.12+ for the API if you run it outside Docker.
+Prereqs: Node ≥ 22.18.0, pnpm 10.x (`packageManager` pin in `package.json:40`), Docker, Python 3.12+ for the API if you run it outside Docker.
 
 ```bash
 # 1. Environment files
-./setup.sh                     # copies .env.example files into place (setup.sh:23-30)
+./setup.sh                     # copies .env.example files into place (setup.sh:47-60)
 
 # 2. Infra (Postgres 15.7, Valkey, RabbitMQ, MinIO) — use the local compose file
 docker compose -f docker-compose-local.yml up -d
 
 # 3. JS workspace
 pnpm install
-pnpm dev                       # turbo run dev --concurrency=18 (package.json:11)
+pnpm dev                       # turbo run dev --concurrency=18 (package.json:10)
 # web on :3000 (apps/web/package.json: "dev": "react-router dev --port 3000")
 
 # 4. API (if running outside Docker)
@@ -36,7 +36,7 @@ The full stack in Docker is simpler for a first run: `docker compose up -d` star
 3. `apps/api/plane/urls.py` — the API's front door: `api/` (app), `api/public/` (space), `api/v1/` (external, API-key), `auth/`.
 4. `apps/api/plane/app/views/base.py` — every internal endpoint inherits from these ~230 lines. Read all of it.
 5. `apps/api/plane/app/permissions/base.py` — the `allow_permission` decorator; roles ADMIN=20/MEMBER=15/GUEST=5.
-6. `apps/api/plane/db/models/issue.py:93-250` — the core entity, its custom manager, and the advisory-lock `save()`.
+6. `apps/api/plane/db/models/issue.py:91-246` — the core entity, its custom manager, and the advisory-lock `save()`.
 7. `apps/web/core/services/api.service.ts` — the axios base every frontend service extends; note `withCredentials` and the 401 redirect.
 8. `apps/web/core/store/issue/helpers/base-issues.store.ts:526-609` — create/update/delete with optimistic writes and rollback.
 9. `apps/web/app/routes.ts` — React Router config: core + extended (CE/EE seam).

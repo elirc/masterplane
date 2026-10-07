@@ -23,12 +23,12 @@ Each risk mapped to real Plane code, then a pre-merge checklist. Confirmed behav
 
 ## CSRF
 
-- **CSRF is intentionally disabled for the REST API** (`authentication/session.py:8-11`). This is safe *only* because: `SESSION_COOKIE_HTTPONLY=True` (`common.py:332`), credentialed CORS with an explicit allowlist (`common.py:136-148`), and `CSRF_TRUSTED_ORIGINS` set (`common.py:346`). If someone sets `CORS_ALLOW_ALL_ORIGINS=True` (the fallback at `common.py:145` when no origins configured) *with* credentials, that's a serious hole.
+- **CSRF is intentionally disabled for the REST API** (`authentication/session.py:8-11`). This is safe *only* because: `SESSION_COOKIE_HTTPONLY=True` (`common.py:332`), credentialed CORS with an explicit allowlist (`common.py:136-148`), and `CSRF_TRUSTED_ORIGINS` set (`common.py:346`). Nobody has to set `CORS_ALLOW_ALL_ORIGINS=True` by hand. It is the automatic fallback whenever the `CORS_ALLOWED_ORIGINS` env var is empty (`common.py:138-145`), and `CORS_ALLOW_CREDENTIALS=True` is unconditional (`:137`). In that case the allowlist argument above no longer holds. `CSRF_TRUSTED_ORIGINS` is then also empty (`:346`), and `SESSION_COOKIE_SAMESITE` is never set, so the cookie falls back to Django's default (`Lax`). Lax is the only CSRF protection left. Note too that `CsrfViewMiddleware` *is* installed (`common.py:86`). CSRF is switched off only for DRF requests authenticated through `BaseSessionAuthentication.enforce_csrf`.
 - Check: is the CORS allowlist explicit in production? Never `ALLOW_ALL_ORIGINS` + credentials.
 
 ## Injection
 
-- The ORM parameterizes queries — no string-built SQL in the paths reviewed. Raw SQL appears only for the advisory lock with a parameterized value (`db/models/issue.py:215`, `[lock_key]`).
+- The ORM parameterizes queries — no string-built SQL in the paths reviewed. Outside migrations and tests, `cursor.execute` appears in exactly three places, all parameterized: the advisory lock (`db/models/issue.py:215`, `[lock_key]`), the same lock in the `fix_duplicate_sequences` management command (L66), and a recursive-CTE page archive/unarchive (`app/views/page/base.py:59-72`, `[page_id, archived_at]`). No `.raw()`/`.extra()`/`RawSQL` was found (grep, 2026-10-06).
 - Check: any `.raw()` / `.extra()` / f-string SQL? None found in reviewed code; audit new ones.
 
 ## Secrets & config
